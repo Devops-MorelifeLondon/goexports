@@ -73,6 +73,8 @@ export interface ExporterProduct {
   imageUrl?: string;
   imageKey?: string;
   images?: string[];
+  imageConsent?: boolean;
+  imageConsentAt?: string;
   createdAt?: string;
 }
 
@@ -95,6 +97,8 @@ export interface ExporterProfileData {
   certifications: string[];
   logoUrl?: string;
   logoKey?: string;
+  logoConsent?: boolean;
+  logoConsentAt?: string;
   products?: ExporterProduct[];
   status?: string;
   selectedPackage?: string;
@@ -316,6 +320,7 @@ export default function ExporterProfileDashboard({
     imageUrl: "",
     imageKey: "",
     images: [] as string[],
+    imageConsent: false,
   });
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [isSavingProduct, setIsSavingProduct] = useState(false);
@@ -340,6 +345,7 @@ export default function ExporterProfileDashboard({
     certifications: [] as string[],
     logoUrl: initialProfile?.logoUrl || "",
     logoKey: initialProfile?.logoKey || "",
+    logoConsent: Boolean(initialProfile?.logoConsent),
     selectedPackage: initialProfile?.selectedPackage || "Verified Growth Pro",
   });
 
@@ -406,6 +412,7 @@ export default function ExporterProfileDashboard({
       certifications: Array.isArray(data.certifications) ? data.certifications : [],
       logoUrl: data.logoUrl || "",
       logoKey: data.logoKey || "",
+      logoConsent: Boolean(data.logoConsent),
       selectedPackage: data.selectedPackage || "Verified Growth Pro",
     });
   };
@@ -472,6 +479,7 @@ export default function ExporterProfileDashboard({
       imageUrl: "",
       imageKey: "",
       images: [],
+      imageConsent: false,
     });
     setIsProductModalOpen(true);
     setTimeout(() => {
@@ -498,6 +506,7 @@ export default function ExporterProfileDashboard({
       imageUrl: prod.imageUrl || existingImages[0] || "",
       imageKey: prod.imageKey || "",
       images: existingImages,
+      imageConsent: Boolean(prod.imageConsent),
     });
     setIsProductModalOpen(true);
     setTimeout(() => {
@@ -509,6 +518,14 @@ export default function ExporterProfileDashboard({
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
+
+    if (!productForm.imageConsent) {
+      toast.error("Permission Consent Required", {
+        description: "Please confirm that you have the necessary permission to upload these images first.",
+      });
+      e.target.value = "";
+      return;
+    }
 
     const fileList = Array.from(files);
     for (const file of fileList) {
@@ -536,6 +553,7 @@ export default function ExporterProfileDashboard({
         const fd = new FormData();
         fd.append("file", file);
         fd.append("type", "product");
+        fd.append("consent", String(productForm.imageConsent));
 
         const res = await fetch("/api/exporter/upload-image", {
           method: "POST",
@@ -612,6 +630,14 @@ export default function ExporterProfileDashboard({
     const file = e.target.files?.[0];
     if (!file) return;
 
+    if (!formData.logoConsent) {
+      toast.error("Permission Consent Required", {
+        description: "Please confirm that you have the necessary permission to upload this company logo first.",
+      });
+      e.target.value = "";
+      return;
+    }
+
     if (!file.type.startsWith("image/")) {
       toast.error("Invalid Image File", {
         description: "Please select a valid image file (PNG, JPG, WEBP, SVG).",
@@ -631,6 +657,7 @@ export default function ExporterProfileDashboard({
       const fd = new FormData();
       fd.append("file", file);
       fd.append("type", "logo");
+      fd.append("consent", String(formData.logoConsent));
 
       const res = await fetch("/api/exporter/upload-image", {
         method: "POST",
@@ -653,6 +680,7 @@ export default function ExporterProfileDashboard({
           ...profile,
           logoUrl: data.url,
           logoKey: data.fileId || "",
+          logoConsent: true,
         });
       }
 
@@ -690,6 +718,13 @@ export default function ExporterProfileDashboard({
       return;
     }
 
+    if ((productForm.images.length > 0 || productForm.imageUrl.trim()) && !productForm.imageConsent) {
+      toast.error("Permission Consent Required", {
+        description: "Please confirm that you have the necessary permission to upload these product images.",
+      });
+      return;
+    }
+
     setIsSavingProduct(true);
 
     try {
@@ -708,6 +743,7 @@ export default function ExporterProfileDashboard({
         imageUrl: productForm.imageUrl.trim() || (productForm.images[0] || ""),
         imageKey: productForm.imageKey.trim(),
         images: productForm.images,
+        imageConsent: productForm.imageConsent,
       };
 
       const res = await fetch(url, {
@@ -744,6 +780,7 @@ export default function ExporterProfileDashboard({
         imageUrl: "",
         imageKey: "",
         images: [],
+        imageConsent: false,
       });
     } catch (err: any) {
       toast.error("Save Failed", {
@@ -885,6 +922,13 @@ export default function ExporterProfileDashboard({
       return;
     }
 
+    if (formData.logoUrl.trim() && !formData.logoConsent) {
+      toast.error("Logo Permission Consent Required", {
+        description: "Please confirm that you have the necessary permission to upload and display this company logo.",
+      });
+      return;
+    }
+
     setFormErrors({});
     setIsSaving(true);
 
@@ -904,6 +948,7 @@ export default function ExporterProfileDashboard({
         certifications: formData.certifications,
         logoUrl: formData.logoUrl,
         logoKey: formData.logoKey,
+        logoConsent: formData.logoConsent,
         selectedPackage: formData.selectedPackage,
       };
 
@@ -2360,6 +2405,21 @@ export default function ExporterProfileDashboard({
                       )}
                     </div>
 
+                    {/* Image Upload Permission Consent */}
+                    <label className="flex items-start gap-2.5 p-3 rounded-xl border border-[var(--hairline)] bg-[var(--canvas)] cursor-pointer hover:border-[var(--brand-ochre)] transition-colors">
+                      <input
+                        type="checkbox"
+                        checked={productForm.imageConsent}
+                        onChange={(e) =>
+                          setProductForm((prev) => ({ ...prev, imageConsent: e.target.checked }))
+                        }
+                        className="mt-0.5 w-4 h-4 rounded border-[var(--hairline)] accent-[var(--brand-ochre)] cursor-pointer shrink-0"
+                      />
+                      <span className="text-[11px] leading-relaxed text-[var(--ink)]">
+                        I confirm that I own or have the necessary rights and permission to upload and display these product images on GoExports.
+                      </span>
+                    </label>
+
                     {/* Photo Slot Grid */}
                     <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
                       {/* Filled image slots */}
@@ -2417,10 +2477,12 @@ export default function ExporterProfileDashboard({
                       {productForm.images.length < 9 && (
                         <div className="relative aspect-square">
                           <div
-                            className={`w-full h-full rounded-xl border-2 border-dashed transition-all flex flex-col items-center justify-center gap-1 cursor-pointer text-center ${
+                            className={`w-full h-full rounded-xl border-2 border-dashed transition-all flex flex-col items-center justify-center gap-1 text-center ${
                               isUploadingImage
                                 ? "border-amber-300 bg-amber-50 cursor-wait"
-                                : "border-[var(--hairline)] bg-[var(--canvas)] hover:border-[var(--brand-ochre)] hover:bg-amber-50/40"
+                                : !productForm.imageConsent
+                                  ? "border-[var(--hairline)] bg-[var(--canvas)]/60 opacity-60 cursor-not-allowed"
+                                  : "border-[var(--hairline)] bg-[var(--canvas)] hover:border-[var(--brand-ochre)] hover:bg-amber-50/40 cursor-pointer"
                             }`}
                           >
                             {isUploadingImage ? (
@@ -2439,7 +2501,7 @@ export default function ExporterProfileDashboard({
                               type="file"
                               accept="image/*"
                               multiple
-                              disabled={isUploadingImage}
+                              disabled={isUploadingImage || !productForm.imageConsent}
                               onChange={handleImageUpload}
                               className="absolute inset-0 w-full h-full opacity-0 disabled:cursor-not-allowed cursor-pointer"
                             />
@@ -2689,11 +2751,24 @@ export default function ExporterProfileDashboard({
                       <label className="block text-xs font-bold text-[var(--ink)] mb-1.5">
                         Upload Logo via ImageKit
                       </label>
+                      <label className="flex items-start gap-2.5 p-3 mb-3 rounded-xl border border-[var(--hairline)] bg-[var(--canvas)] cursor-pointer hover:border-[var(--brand-ochre)] transition-colors">
+                        <input
+                          type="checkbox"
+                          checked={formData.logoConsent}
+                          onChange={(e) =>
+                            setFormData((prev) => ({ ...prev, logoConsent: e.target.checked }))
+                          }
+                          className="mt-0.5 w-4 h-4 rounded border-[var(--hairline)] accent-[var(--brand-ochre)] cursor-pointer shrink-0"
+                        />
+                        <span className="text-[11px] leading-relaxed text-[var(--ink)]">
+                          I confirm that I own or have the necessary rights and permission to upload and display this company logo on GoExports.
+                        </span>
+                      </label>
                       <div className="flex flex-wrap items-center gap-3">
-                        <label className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs cursor-pointer shadow-xs transition-all ${
-                          isUploadingLogo
-                            ? "bg-[var(--surface-soft)] text-[var(--muted)] cursor-not-allowed"
-                            : "bg-[var(--brand-ochre)] text-[var(--ink)] hover:opacity-90"
+                        <label className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs shadow-xs transition-all ${
+                          isUploadingLogo || !formData.logoConsent
+                            ? "bg-[var(--surface-soft)] text-[var(--muted)] cursor-not-allowed opacity-60"
+                            : "bg-[var(--brand-ochre)] text-[var(--ink)] hover:opacity-90 cursor-pointer"
                         }`}>
                           {isUploadingLogo ? (
                             <>
@@ -2709,7 +2784,7 @@ export default function ExporterProfileDashboard({
                           <input
                             type="file"
                             accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif"
-                            disabled={isUploadingLogo}
+                            disabled={isUploadingLogo || !formData.logoConsent}
                             onChange={handleLogoUpload}
                             className="hidden"
                           />

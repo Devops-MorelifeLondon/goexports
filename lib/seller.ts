@@ -11,6 +11,8 @@ export interface SellerProduct {
   imageUrl?: string;
   imageKey?: string;
   images?: string[];
+  imageConsent?: boolean;
+  imageConsentAt?: string;
   createdAt?: string;
 }
 
@@ -33,6 +35,8 @@ export interface SellerProfile {
   certifications: string[];
   logoUrl?: string;
   logoKey?: string;
+  logoConsent?: boolean;
+  logoConsentAt?: string;
   products?: SellerProduct[];
   createdAt?: string;
   status?: string;
@@ -134,6 +138,8 @@ export async function getSellerProfile(identifier: string, allowPending: boolean
       certifications: Array.isArray(doc.certifications) ? doc.certifications : [],
       logoUrl: doc.logoUrl || "",
       logoKey: doc.logoKey || "",
+      logoConsent: Boolean(doc.logoConsent),
+      logoConsentAt: doc.logoConsentAt || "",
       products: Array.isArray(doc.products) ? doc.products : [],
       createdAt: doc.createdAt || "",
       status: doc.status || "pending",

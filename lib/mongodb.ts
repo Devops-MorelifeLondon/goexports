@@ -68,6 +68,20 @@ const ExportProfileSchema = new mongoose.Schema(
     needDomesticLeads: { type: String, enum: ["yes", "no"], default: "yes" },
     logoUrl: { type: String, default: "" },
     logoKey: { type: String, default: "" },
+    logoConsent: { type: Boolean, default: false },
+    logoConsentAt: { type: String, default: "" },
+    imageUploadConsents: {
+      type: [
+        {
+          uploadType: { type: String, default: "product" },
+          fileId: { type: String, default: "" },
+          url: { type: String, default: "" },
+          consented: { type: Boolean, default: true },
+          consentedAt: { type: String, default: () => new Date().toISOString() },
+        },
+      ],
+      default: [],
+    },
     products: {
       type: [
         {
@@ -80,6 +94,8 @@ const ExportProfileSchema = new mongoose.Schema(
           imageUrl: { type: String, default: "" },
           imageKey: { type: String, default: "" },
           images: { type: [String], default: [] },
+          imageConsent: { type: Boolean, default: false },
+          imageConsentAt: { type: String, default: "" },
           createdAt: { type: String, default: () => new Date().toISOString() },
         },
       ],

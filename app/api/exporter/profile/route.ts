@@ -153,6 +153,7 @@ export async function PUT(req: Request) {
       certifications,
       logoUrl,
       logoKey,
+      logoConsent,
       selectedPackage,
     } = body;
 
@@ -202,6 +203,22 @@ export async function PUT(req: Request) {
       );
     }
 
+    const nextLogoUrl = typeof logoUrl === "string" ? logoUrl.trim() : userDoc.logoUrl || "";
+    const resolvedLogoConsent =
+      logoConsent !== undefined
+        ? Boolean(logoConsent)
+        : Boolean(userDoc.logoConsent);
+
+    if (nextLogoUrl && !resolvedLogoConsent) {
+      return NextResponse.json(
+        {
+          error: "Consent required",
+          message: "Please confirm that you have the necessary permission to upload and display this company logo.",
+        },
+        { status: 400 }
+      );
+    }
+
     // Check slug: if company name changed, generate or retain slug
     let updatedSlug = userDoc.slug;
     const cleanCompanyName = companyName.trim();
@@ -233,8 +250,12 @@ export async function PUT(req: Request) {
       yearEstablished: yearEstablished ? String(yearEstablished).trim() : "",
       exportCapacity: exportCapacity ? exportCapacity.trim() : "",
       certifications: Array.isArray(certifications) ? certifications : [],
-      logoUrl: typeof logoUrl === "string" ? logoUrl.trim() : userDoc.logoUrl || "",
+      logoUrl: nextLogoUrl,
       logoKey: typeof logoKey === "string" ? logoKey.trim() : userDoc.logoKey || "",
+      logoConsent: resolvedLogoConsent,
+      logoConsentAt: resolvedLogoConsent
+        ? userDoc.logoConsentAt || new Date().toISOString()
+        : "",
       updatedAt: new Date().toISOString(),
     };
 

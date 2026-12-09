@@ -43,7 +43,7 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
-    const { title, description, category, price, moq, imageUrl, imageKey, images } = body;
+    const { title, description, category, price, moq, imageUrl, imageKey, images, imageConsent } = body;
 
     if (!title || typeof title !== "string" || !title.trim()) {
       return NextResponse.json(
@@ -58,6 +58,18 @@ export async function POST(req: Request) {
 
     const primaryImageUrl = imageUrl ? imageUrl.trim() : (cleanImages[0] || "");
 
+    if ((cleanImages.length > 0 || primaryImageUrl) && imageConsent !== true) {
+      return NextResponse.json(
+        {
+          error: "Consent required",
+          message: "Please confirm that you have the necessary permission to upload these product images.",
+        },
+        { status: 400 }
+      );
+    }
+
+    const now = new Date().toISOString();
+
     const newProduct = {
       id: `PROD-${Date.now().toString(36).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`,
       title: title.trim(),
@@ -68,7 +80,9 @@ export async function POST(req: Request) {
       imageUrl: primaryImageUrl,
       imageKey: imageKey ? imageKey.trim() : "",
       images: cleanImages,
-      createdAt: new Date().toISOString(),
+      imageConsent: Boolean(imageConsent),
+      imageConsentAt: imageConsent ? now : "",
+      createdAt: now,
     };
 
     if (!Array.isArray(userDoc.products)) {
@@ -119,7 +133,7 @@ export async function PUT(req: Request) {
     }
 
     const body = await req.json();
-    const { id, title, description, category, price, moq, imageUrl, imageKey, images } = body;
+    const { id, title, description, category, price, moq, imageUrl, imageKey, images, imageConsent } = body;
 
     if (!id) {
       return NextResponse.json({ error: "Missing product ID" }, { status: 400 });
@@ -149,6 +163,24 @@ export async function PUT(req: Request) {
       ? imageUrl.trim()
       : (updatedImages[0] || existingProducts[prodIdx].imageUrl || "");
 
+    const hasImages = updatedImages.length > 0 || Boolean(primaryImg);
+    const resolvedConsent =
+      imageConsent !== undefined
+        ? Boolean(imageConsent)
+        : Boolean(existingProducts[prodIdx].imageConsent);
+
+    if (hasImages && !resolvedConsent) {
+      return NextResponse.json(
+        {
+          error: "Consent required",
+          message: "Please confirm that you have the necessary permission to upload these product images.",
+        },
+        { status: 400 }
+      );
+    }
+
+    const now = new Date().toISOString();
+
     existingProducts[prodIdx] = {
       ...existingProducts[prodIdx],
       title: title.trim(),
@@ -159,7 +191,11 @@ export async function PUT(req: Request) {
       imageUrl: primaryImg,
       imageKey: imageKey !== undefined ? imageKey.trim() : existingProducts[prodIdx].imageKey || "",
       images: updatedImages,
-      updatedAt: new Date().toISOString(),
+      imageConsent: resolvedConsent,
+      imageConsentAt: resolvedConsent
+        ? existingProducts[prodIdx].imageConsentAt || now
+        : "",
+      updatedAt: now,
     };
 
     userDoc.products = existingProducts;

@@ -3,6 +3,7 @@ import { connectToDatabase, ExportProfile } from "@/lib/mongodb";
 import { industries } from "@/data/industries";
 import { slugifyCompanyName } from "@/lib/seller";
 import { getAllSpices, getAllLevel2Spices } from "@/lib/spices";
+import { getAllSpiceCatalogSlugs } from "@/lib/spices-catalog";
 import { getAllTextiles, getAllLevel2Textiles } from "@/lib/textiles";
 import { getAllBlogSlugs } from "@/lib/blogs";
 
@@ -159,6 +160,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.88,
       });
     }
+  }
+
+  // 4b. Spice Catalog Reference Pages (445 items from Spices - Output.json)
+  const spiceCatalogSlugs = getAllSpiceCatalogSlugs();
+  for (const slug of spiceCatalogSlugs) {
+    addEntry({
+      url: `${BASE_URL}/spices/catalog/${slug}`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.8,
+    });
   }
 
   // 5. Textile Category Pages (Level 1)

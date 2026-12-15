@@ -116,7 +116,6 @@ export interface BuyerInquiry {
   quantity?: string;
   engagementMode?: string;
   status?: string;
-  callingDate?: string;
   callingPerson?: string;
   assignedTo?: string;
   assignedCompany?: string;
@@ -3512,7 +3511,7 @@ export default function ExporterProfileDashboard({
                       </div>
 
                       {/* Metadata Badges strip (Engagement Mode, Status, Caller) */}
-                      {(inq.engagementMode || inq.status || inq.callingPerson || inq.callingDate) && (
+                      {(inq.engagementMode || inq.status || inq.callingPerson) && (
                         <div className="flex flex-wrap items-center gap-2 pt-0.5">
                           {inq.engagementMode && (
                             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-[#faf5e8] text-[#0a0a0a] border border-[#e5e5e5]">
@@ -3531,13 +3530,6 @@ export default function ExporterProfileDashboard({
                             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-medium bg-[var(--surface-soft)] text-[var(--ink)] border border-[var(--hairline)]">
                               <User className="w-3 h-3 text-[var(--muted)]" />
                               <span>Caller: <strong className="font-bold">{inq.callingPerson}</strong></span>
-                            </span>
-                          )}
-
-                          {inq.callingDate && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-medium bg-[var(--surface-soft)] text-[var(--muted)] border border-[var(--hairline)]">
-                              <Calendar className="w-3 h-3" />
-                              <span>Call Date: <strong className="text-[var(--ink)]">{inq.callingDate}</strong></span>
                             </span>
                           )}
                         </div>

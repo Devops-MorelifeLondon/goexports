@@ -94,7 +94,6 @@ export async function GET(req: Request) {
           quantity: inq.quantity || "",
           engagementMode: inq.engagementMode && !inq.engagementMode.toLowerCase().includes("ad") && !inq.engagementMode.toLowerCase().includes("facebook") ? inq.engagementMode : (inq.engagementMode ? "RFQ Form" : ""),
           status: inq.status || "To be Called",
-          callingDate: inq.callingDate || "",
           callingPerson: inq.callingPerson || "",
           assignedTo: inq.assignedTo || "",
           assignedCompany: inq.assignedCompany || "",

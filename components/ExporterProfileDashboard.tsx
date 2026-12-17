@@ -3506,7 +3506,14 @@ export default function ExporterProfileDashboard({
 
                         <div className="flex items-center gap-1.5 text-xs text-[var(--muted)]">
                           <Clock className="w-3.5 h-3.5" />
-                          <span>{new Date(inq.createdAt).toLocaleDateString()}</span>
+                          <span>
+                            {(() => {
+                              const d = new Date(inq.createdAt);
+                              return isNaN(d.getTime())
+                                ? "Recent"
+                                : d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+                            })()}
+                          </span>
                         </div>
                       </div>
 
